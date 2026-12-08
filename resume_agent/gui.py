@@ -2,6 +2,8 @@ import base64
 import hmac
 import json
 import secrets
+import subprocess
+import sys
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -11,7 +13,7 @@ from urllib.parse import urlsplit
 
 from .agent import AgentError, JobAgent
 from .browser import BrowserError
-from .documents import DocumentError, extract_document, folder_resume
+from .documents import DocumentError, detect_languages, extract_document, folder_resume
 from .excel_export import ExportError, export_master
 from .learning import OUTCOMES
 from .models import Profile
@@ -43,19 +45,24 @@ class GuiState:
             running = self.running
             message = self.message
             report = self.report
+        master_path = self.vault_path.parent / "master-jobs.xlsx"
         result = {
             "vault_exists": self.vault.exists,
             "unlocked": self.unlocked,
             "running": running,
             "message": message,
-            "master_path": str(self.vault_path.parent / "master-jobs.xlsx"),
+            "master_path": str(master_path) if master_path.is_file() else None,
+            "master_exists": master_path.is_file(),
+            "master_destination": str(master_path),
             "resume_folder": str(self.resume_folder),
             "report": report,
         }
         if not self.vault.exists:
             result["default_profile"] = Profile(sources=DEFAULT_SOURCES).to_dict()
         if self.unlocked:
-            result["profile"] = self.vault.profile.to_dict()
+            profile = self.vault.profile
+            result["profile"] = profile.to_dict()
+            result["resume_read"] = {"characters": len(profile.resume or profile.work_history), "languages": detect_languages(profile.resume or profile.work_history)}
             if report is None:
                 try:
                     result["report"] = JobAgent(self.vault, self.password or "").last_report()
@@ -166,11 +173,12 @@ def _handler(state: GuiState, token: str, static: Path):
                         content = base64.b64decode(body.get("data_base64", ""), validate=True)
                     except (ValueError, TypeError) as exc:
                         raise DocumentError("Invalid uploaded document data.") from exc
-                    self._json({"filename": filename, "text": extract_document(filename, content)})
+                    text = extract_document(filename, content)
+                    self._json({"filename": filename, "text": text, "character_count": len(text), "languages": detect_languages(text)})
                     return
                 if route == "/api/resume/folder":
                     filename, text, path = folder_resume(state.resume_folder)
-                    self._json({"filename": filename, "text": text, "path": str(path)})
+                    self._json({"filename": filename, "text": text, "path": str(path), "character_count": len(text), "languages": detect_languages(text)})
                     return
                 self._require_unlocked()
                 if route == "/api/profile":
@@ -180,7 +188,19 @@ def _handler(state: GuiState, token: str, static: Path):
                 elif route == "/api/export":
                     with state.vault_lock:
                         result = export_master(state.vault.data, state.vault_path.parent / "master-jobs.xlsx")
+                        state.message = "Excel master updated: {} jobs from {} runs.".format(result["jobs"], result["runs"])
                     self._json(result)
+                elif route == "/api/reveal":
+                    master = state.vault_path.parent / "master-jobs.xlsx"
+                    if not master.is_file():
+                        raise ExportError("The Excel master has not been created yet. Run a search and select Update Excel master.")
+                    if sys.platform == "darwin":
+                        subprocess.Popen(["open", str(master.parent)])
+                    elif sys.platform == "win32":
+                        subprocess.Popen(["explorer", "/select,{}".format(master)])
+                    else:
+                        subprocess.Popen(["xdg-open", str(master.parent)])
+                    self._json({"message": "Opened the workbook location."})
                 elif route == "/api/feedback":
                     with state.vault_lock:
                         JobAgent(state.vault, state.password or "").feedback(

@@ -37,9 +37,10 @@
           <p id="master-path" class="muted break-text"></p>
         </div>
         <div class="actions">
-          <button id="run-button" class="primary" type="button">Good morning</button>
-          <button id="export-button" class="secondary" type="button">Update Excel master</button>
-          <button id="stop-button" class="quiet" type="button">good evening</button>
+          <button id="run-button" class="primary" type="button">Good morning / 検索開始</button>
+          <button id="export-button" class="secondary" type="button">Update Excel master / Excel更新</button>
+          <button id="reveal-button" class="secondary hidden" type="button">Show in Finder / Finderで表示</button>
+          <button id="stop-button" class="quiet" type="button">good evening / 終了</button>
         </div>
         <div id="progress" class="progress hidden"><span></span></div>
       </section>
@@ -55,16 +56,16 @@
 
         <div class="resume-panel">
           <div>
-            <h3>Add your resume</h3>
+            <h3>Add your resume / 職務経歴書を追加</h3>
             <p>Upload a file, or place <strong>resume.pdf</strong>, <strong>resume.docx</strong>, <strong>resume.txt</strong>, or <strong>resume.md</strong> in the folder below.</p>
             <p id="resume-folder" class="muted break-text"></p>
           </div>
           <div class="resume-actions">
-            <label class="file-button" for="resume-file">Choose resume file</label>
+            <label class="file-button" for="resume-file">Choose resume file / ファイルを選択</label>
             <input id="resume-file" type="file" accept=".pdf,.docx,.txt,.md" hidden>
-            <button id="folder-resume-button" class="secondary" type="button">Load from resume folder</button>
+            <button id="folder-resume-button" class="secondary" type="button">Load from resume folder / フォルダーから読み込む</button>
           </div>
-          <p id="document-status" class="muted">PDF, DOCX, TXT, Markdown · maximum 10 MB · uploaded files are not saved as plaintext.</p>
+          <p id="document-status" class="muted">PDF, DOCX, TXT, Markdown · max 10 MB · English and Japanese / 英語・日本語に対応</p>
         </div>
 
         <form id="profile-form">
@@ -114,7 +115,7 @@
               <div><label for="confirm-password">Confirm passphrase</label><input id="confirm-password" type="password" minlength="12" autocomplete="new-password"></div>
             </div>
           </div>
-          <button class="primary" type="submit">Save encrypted profile</button>
+          <button class="primary" type="submit">Save encrypted profile / 暗号化して保存</button>
         </form>
       </section>
 

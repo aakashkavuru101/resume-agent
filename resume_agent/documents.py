@@ -1,4 +1,6 @@
 import io
+import shutil
+import subprocess
 import zipfile
 from pathlib import Path
 from typing import Tuple
@@ -8,6 +10,15 @@ from pypdf import PdfReader
 
 SUPPORTED_EXTENSIONS = {".txt", ".md", ".pdf", ".docx"}
 MAX_DOCUMENT_BYTES = 10 * 1024 * 1024
+
+
+def detect_languages(text: str) -> list:
+    languages = []
+    if any("A" <= character <= "Z" or "a" <= character <= "z" for character in text):
+        languages.append("English")
+    if any("぀" <= character <= "ヿ" or "一" <= character <= "鿿" for character in text):
+        languages.append("日本語")
+    return languages or ["Unknown"]
 
 
 class DocumentError(Exception):
@@ -30,6 +41,14 @@ def extract_document(filename: str, content: bytes) -> str:
             if reader.is_encrypted:
                 raise DocumentError("Password-protected PDFs are not supported; upload an unlocked copy.")
             text = "\n\n".join(page.extract_text() or "" for page in reader.pages)
+            if shutil.which("pdftotext"):
+                try:
+                    result = subprocess.run(["pdftotext", "-layout", "-", "-"], input=content, capture_output=True, timeout=30, check=False)
+                    alternative = result.stdout.decode("utf-8", errors="replace").strip()
+                    if result.returncode == 0 and len(alternative) > len(text.strip()):
+                        text = alternative
+                except (OSError, subprocess.TimeoutExpired):
+                    pass
         else:
             text = _docx_text(content)
     except DocumentError:

@@ -94,8 +94,14 @@ function renderState(next, populate = false) {
   show("new-password-section", !state.vault_exists);
   $("new-password").required = !state.vault_exists;
   $("confirm-password").required = !state.vault_exists;
-  $("resume-folder").textContent = `Folder: ${state.resume_folder}`;
-  $("master-path").textContent = `Excel master: ${state.master_path}`;
+  $("resume-folder").textContent = `Folder / フォルダー: ${state.resume_folder}`;
+  $("master-path").textContent = state.master_exists
+    ? `Excel master: ${state.master_path}`
+    : "Excel master: not created yet / 未作成 — complete a run, then select Update Excel master / Excel更新.";
+  show("reveal-button", state.master_exists);
+  if (state.resume_read && !dirty) {
+    $("document-status").textContent = `Resume read / 職務経歴書を読み取りました: ${state.resume_read.characters} characters / 文字 (${state.resume_read.languages.join(", ")})`;
+  }
   setMessage(state.message || "Ready");
   $("run-button").disabled = state.running;
   $("export-button").disabled = state.running;
@@ -239,7 +245,13 @@ $("run-button").addEventListener("click", async () => {
 $("export-button").addEventListener("click", async () => {
   try {
     const result = await api("/api/export", {method: "POST", body: {}});
-    setMessage(`Excel updated: ${result.path} (${result.jobs} jobs, ${result.runs} runs)`);
+    await refresh();
+    setMessage(`Excel updated / Excelを更新しました: ${result.path} (${result.jobs} jobs, ${result.runs} runs)`);
+  } catch (error) { setMessage(error.message, true); }
+});
+$("reveal-button").addEventListener("click", async () => {
+  try {
+    await api("/api/reveal", {method: "POST", body: {}});
   } catch (error) { setMessage(error.message, true); }
 });
 $("stop-button").addEventListener("click", async () => {
@@ -262,7 +274,7 @@ $("resume-file").addEventListener("change", async (event) => {
     const result = await api("/api/resume/extract", {method: "POST", body: {filename: file.name, data_base64: btoa(binary)}});
     $("resume").value = result.text;
     dirty = true;
-    $("document-status").textContent = `${result.filename} extracted. Review the text, then save the encrypted profile.`;
+    $("document-status").textContent = `${result.filename} read / 読み取り完了: ${result.character_count} characters / 文字 (${result.languages.join(", ")}). Review and save / 確認して保存してください.`;
   } catch (error) { $("document-status").textContent = error.message; }
   event.target.value = "";
 });
@@ -272,7 +284,7 @@ $("folder-resume-button").addEventListener("click", async () => {
     const result = await api("/api/resume/folder", {method: "POST", body: {}});
     $("resume").value = result.text;
     dirty = true;
-    $("document-status").textContent = `${result.path} loaded. Review and save the encrypted profile.`;
+    $("document-status").textContent = `${result.path} read / 読み取り完了: ${result.character_count} characters / 文字 (${result.languages.join(", ")}). Review and save / 確認して保存してください.`;
   } catch (error) { $("document-status").textContent = error.message; }
 });
 
