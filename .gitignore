@@ -1,0 +1,29 @@
+# Python and build artifacts
+.venv/
+__pycache__/
+*.py[cod]
+dist/
+build/
+*.egg-info/
+
+# Private profile, resumes, reports, and local configuration
+.env
+.env.*
+!.env.example
+config/private_sources.json
+config/sources.local.json
+resume/
+vault.json
+*.vault
+*.sqlite
+*.db
+*.xlsx
+*.xls
+*.csv
+*.har
+*.log
+
+# OS and editor files
+.DS_Store
+.idea/
+.vscode/

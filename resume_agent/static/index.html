@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Resume Agent</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">PRIVATE JOB SEARCH</p>
+      <h1>Resume Agent</h1>
+      <p class="subtitle">Japanese opportunities, matched on your terms.</p>
+    </div>
+    <span id="status-pill" class="status-pill">Local only</span>
+  </header>
+
+  <main>
+    <section id="unlock-view" class="card narrow hidden">
+      <p class="eyebrow">ENCRYPTED VAULT</p>
+      <h2>Unlock your profile</h2>
+      <p>Your passphrase is kept only in this GUI process’s memory.</p>
+      <form id="unlock-form">
+        <label for="unlock-password">Vault passphrase</label>
+        <input id="unlock-password" type="password" autocomplete="current-password" required>
+        <button class="primary" type="submit">Unlock</button>
+        <p id="unlock-error" class="muted"></p>
+      </form>
+    </section>
+
+    <div id="app-view" class="hidden">
+      <section class="card action-card">
+        <div>
+          <p class="eyebrow">AGENT CONTROL</p>
+          <h2 id="message">Ready</h2>
+          <p id="master-path" class="muted break-text"></p>
+        </div>
+        <div class="actions">
+          <button id="run-button" class="primary" type="button">Good morning</button>
+          <button id="export-button" class="secondary" type="button">Update Excel master</button>
+          <button id="stop-button" class="quiet" type="button">good evening</button>
+        </div>
+        <div id="progress" class="progress hidden"><span></span></div>
+      </section>
+
+      <section class="card">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">YOUR CONTEXT</p>
+            <h2>Resume and matching profile</h2>
+          </div>
+          <span class="badge">AES-256 encrypted</span>
+        </div>
+
+        <div class="resume-panel">
+          <div>
+            <h3>Add your resume</h3>
+            <p>Upload a file, or place <strong>resume.pdf</strong>, <strong>resume.docx</strong>, <strong>resume.txt</strong>, or <strong>resume.md</strong> in the folder below.</p>
+            <p id="resume-folder" class="muted break-text"></p>
+          </div>
+          <div class="resume-actions">
+            <label class="file-button" for="resume-file">Choose resume file</label>
+            <input id="resume-file" type="file" accept=".pdf,.docx,.txt,.md" hidden>
+            <button id="folder-resume-button" class="secondary" type="button">Load from resume folder</button>
+          </div>
+          <p id="document-status" class="muted">PDF, DOCX, TXT, Markdown · maximum 10 MB · uploaded files are not saved as plaintext.</p>
+        </div>
+
+        <form id="profile-form">
+          <label for="resume">Extracted resume / work history</label>
+          <textarea id="resume" rows="9" required placeholder="Your extracted resume appears here for review."></textarea>
+
+          <div class="form-grid">
+            <div><label for="name">Name (optional; never sent for ranking)</label><input id="name"></div>
+            <div><label for="provider">Ranking provider</label><select id="provider"><option value="claude">Claude Code subscription</option><option value="codex">Codex subscription</option><option value="opencode">OpenCode</option><option value="heuristic">Local heuristic (fully private)</option><option value="byok-anthropic">BYOK — Anthropic API</option><option value="byok-openai">BYOK — OpenAI API</option></select></div>
+            <div><label for="target-roles">Target roles</label><input id="target-roles" placeholder="AI Engineer, ML Engineer" required></div>
+            <div><label for="skills">Skills</label><input id="skills" placeholder="Python, SQL, AWS" required></div>
+            <div><label for="experience-years">Years of experience</label><input id="experience-years" type="number" min="0" step="0.5"></div>
+            <div><label for="minimum-salary">Minimum annual salary (JPY)</label><input id="minimum-salary" type="number" min="0" step="100000"></div>
+            <div><label for="locations">Locations / remote preferences</label><input id="locations" placeholder="Tokyo, Remote Japan"></div>
+            <div><label for="languages">Languages and levels</label><input id="languages" placeholder="English, Business Japanese"></div>
+            <div><label for="interests">Interests</label><input id="interests" placeholder="AI agents, Developer tools"></div>
+            <div><label for="work-authorization">Work authorization / visa needs</label><input id="work-authorization"></div>
+          </div>
+
+          <div id="api-key-panel" class="password-panel hidden">
+            <label for="api-key">BYOK API key — used for this run only, never saved</label>
+            <input id="api-key" type="password" autocomplete="off" placeholder="Entered in memory only; leave blank to use the provider environment variable">
+          </div>
+
+          <label for="projects">Projects</label>
+          <textarea id="projects" rows="4" placeholder="Selected projects, links, outcomes, and technologies."></textarea>
+          <label for="conditions">Must-have conditions</label>
+          <textarea id="conditions" rows="3" placeholder="Employment type, remote constraints, industry preferences, exclusions."></textarea>
+          <details class="private-sources">
+            <summary>Private job sources — click to reveal</summary>
+            <p class="muted">Loaded only from your local private configuration or this encrypted profile. They are hidden until you choose to reveal them.</p>
+            <label for="sources">Job boards and direct company career URLs (one per line)</label>
+            <textarea id="sources" rows="9" required></textarea>
+          </details>
+          <label for="allowed-domains">Additional domains allowed for nested links</label>
+          <input id="allowed-domains" placeholder="jobs.example.com, careers.example.org">
+
+          <div class="form-grid compact">
+            <div><label for="max-jobs">Maximum jobs per run</label><input id="max-jobs" type="number" min="1" max="50" value="8"></div>
+            <div><label for="max-depth">Nested link depth</label><input id="max-depth" type="number" min="1" max="4" value="2"></div>
+          </div>
+
+          <div id="new-password-section" class="password-panel">
+            <h3>Create your encrypted vault</h3>
+            <div class="form-grid">
+              <div><label for="new-password">Passphrase (12+ characters)</label><input id="new-password" type="password" minlength="12" autocomplete="new-password"></div>
+              <div><label for="confirm-password">Confirm passphrase</label><input id="confirm-password" type="password" minlength="12" autocomplete="new-password"></div>
+            </div>
+          </div>
+          <button class="primary" type="submit">Save encrypted profile</button>
+        </form>
+      </section>
+
+      <section id="report-section" class="hidden">
+        <div class="section-heading report-heading">
+          <div><p class="eyebrow">RANKED OPPORTUNITIES</p><h2 id="report-title">Latest report</h2></div>
+          <span id="learning-status" class="badge"></span>
+        </div>
+        <div id="warnings"></div>
+        <div id="report-list" class="report-list"></div>
+      </section>
+    </div>
+
+    <section id="stopped-view" class="card narrow hidden">
+      <p class="eyebrow">SESSION CLOSED</p><h2>Good evening</h2><p>The local GUI server has stopped. You can close this tab.</p>
+    </section>
+  </main>
+  <footer>Runs on 127.0.0.1 only · No API keys · Resume stays in the encrypted vault</footer>
+  <script src="app.js"></script>
+</body>
+</html>
